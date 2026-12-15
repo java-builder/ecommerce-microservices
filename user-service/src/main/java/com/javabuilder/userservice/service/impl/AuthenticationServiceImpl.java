@@ -1,5 +1,6 @@
 package com.javabuilder.userservice.service.impl;
 
+import com.javabuilder.userservice.common.TokenType;
 import com.javabuilder.userservice.dto.TokenDetails;
 import com.javabuilder.userservice.dto.request.IntrospectRequest;
 import com.javabuilder.userservice.dto.request.LoginRequest;
@@ -82,7 +83,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public LoginResponse refreshToken(String refreshToken)  {
         try {
-            SignedJWT signedJWT = jwtService.validateToken(refreshToken);
+            SignedJWT signedJWT = jwtService.validateToken(refreshToken, TokenType.REFRESH_TOKEN);
             String userId = signedJWT.getJWTClaimsSet().getSubject();
 
             User user = userRepository.findById(userId)
@@ -100,7 +101,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     .roles(roles)
                     .build();
 
-        } catch (ParseException | JOSEException e) {
+        } catch (ParseException | JOSEException _) {
             throw new UserServiceException(ErrorCode.TOKEN_INVALID);
         }
     }
@@ -114,9 +115,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if(authentication == null)
             throw new UserServiceException(ErrorCode.TOKEN_INVALID);
-        String userId = authentication.getName();
 
-        SignedJWT signedRefreshToken = jwtService.validateToken(refreshToken);
+        String userId = authentication.getName();
+        SignedJWT signedRefreshToken = jwtService.validateToken(refreshToken, TokenType.REFRESH_TOKEN);
 
         String refreshUserId = signedRefreshToken.getJWTClaimsSet().getSubject();
         String refreshJwtId = signedRefreshToken.getJWTClaimsSet().getJWTID();
@@ -153,7 +154,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public IntrospectResponse introspectToken(IntrospectRequest request) {
         try {
-            SignedJWT signedJWT = jwtService.validateToken(request.token());
+            SignedJWT signedJWT = jwtService.validateToken(request.token(), TokenType.ACCESS_TOKEN);
             String userId = signedJWT.getJWTClaimsSet().getSubject();
             Set<String> roles = extractRoles(signedJWT.getJWTClaimsSet().getClaim("roles"));
             return IntrospectResponse.builder()
@@ -162,7 +163,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     .roles(roles)
                     .build();
 
-        } catch (ParseException | JOSEException e) {
+        } catch (ParseException | JOSEException _) {
             return IntrospectResponse.builder()
                     .active(false)
                     .build();
@@ -182,6 +183,4 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         return Collections.emptySet();
     }
-
-
 }
