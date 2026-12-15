@@ -1,5 +1,6 @@
 package com.javabuilder.userservice.service;
 
+import com.javabuilder.userservice.common.TokenType;
 import com.javabuilder.userservice.dto.TokenDetails;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.SignedJWT;
@@ -10,5 +11,5 @@ import java.util.Set;
 public interface JwtService {
     String generateAccessToken(String userId, Set<String> roles);
     TokenDetails generateRefreshToken(String userId);
-    SignedJWT validateToken(String token) throws ParseException, JOSEException;
+    SignedJWT validateToken(String token, TokenType expectedType) throws ParseException, JOSEException;
 }
