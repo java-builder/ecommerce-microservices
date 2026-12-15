@@ -103,20 +103,27 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public SignedJWT validateToken(String token) throws ParseException, JOSEException {
+    public SignedJWT validateToken(String token, TokenType expectedType) throws ParseException, JOSEException {
         SignedJWT signedJWT = SignedJWT.parse(token);
 
-        Date expiration = signedJWT.getJWTClaimsSet().getExpirationTime();
-        if(expiration.before(new Date()))
+        if (!signedJWT.verify(new MACVerifier(secretKey)))
+            throw new UserServiceException(ErrorCode.TOKEN_INVALID);
+
+        JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
+
+        if (claims.getExpirationTime().before(new Date()))
             throw new UserServiceException(ErrorCode.TOKEN_EXPIRED);
 
-        boolean verify = signedJWT.verify(new MACVerifier(secretKey));
-        if(!verify)
+        String type = (String) claims.getClaim(TOKEN_TYPE);
+        if (!expectedType.name().equals(type))
             throw new UserServiceException(ErrorCode.TOKEN_INVALID);
 
-        String jwtId = signedJWT.getJWTClaimsSet().getJWTID();
-        if(redisTokenService.existsByJwtId(jwtId))
-            throw new UserServiceException(ErrorCode.TOKEN_INVALID);
+        boolean inRedis = redisTokenService.existsByJwtId(claims.getJWTID());
+        if (expectedType == TokenType.REFRESH_TOKEN) {
+            if (!inRedis) throw new UserServiceException(ErrorCode.TOKEN_INVALID);
+        } else {
+            if (inRedis) throw new UserServiceException(ErrorCode.TOKEN_INVALID);
+        }
 
         return signedJWT;
     }
